@@ -31,6 +31,11 @@ for (const js of ['i18n.js', 'pro.js', 'app.js', 'journal.js']) {
                       `<script>\n${read(js)}\n</script>\n`);
 }
 
+/* 單檔版沒有相對路徑，隱私權政策改指向公開網址。
+   App 內是把 privacy.html 一起打包的，相對連結在那邊才有效。 */
+const PRIVACY_URL = 'https://yunching0513.github.io/-/privacy.html';
+html = html.replace(/href="privacy\.html"/g, `href="${PRIVACY_URL}"`);
+
 // 圖示走 data URI（單檔沒有相對路徑可用）
 const icon = `data:image/png;base64,${b64('favicon.png')}`;
 html = html.replace(/href="favicon\.png"/g, `href="${icon}"`);

@@ -28,7 +28,11 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      # packages: '' 是必要的：這個 action 預設會裝已經被 Android SDK 移除的
+      # 'tools' 套件，sdkmanager 找不到就整個 job 掛掉（2026-11 起 CI 一直紅）
       - uses: android-actions/setup-android@v3
+        with:
+          packages: ''
 
       - name: Install NDK
         run: |
