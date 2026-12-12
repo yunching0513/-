@@ -22,7 +22,7 @@ const DEFAULTS = {
   focus: 25, short: 5, long: 15,
   autoBreak: true, autoFocus: false, sound: true, notify: true, pinned: false,
   warmup: true, restLock: true, cleanCut: true,
-  audio: 'off', pad: false, muted: false, volume: 35,
+  audio: 'off', ambience: 'off', pad: false, muted: false, volume: 35,
   birth: '',   // 'YYYY-MM-DD'，空字串＝不顯示人生天數
   lifeTo: 100, // 想活到幾歲，剩餘天數以此為準
 };
@@ -449,9 +449,12 @@ function chime(kind) {
   }
 }
 
-/* 兩層可獨立開關：專注音樂 / 和聲鋪底 */
-const layers = { beat: null, pad: null };
-const LAYER_VOL = { beat: 0.34, pad: 0.10 };
+/* 三層可獨立開關：專注音樂 / 環境音（Pro）/ 和聲鋪底 */
+const layers = { beat: null, amb: null, pad: null };
+const LAYER_VOL = { beat: 0.34, amb: 0.32, pad: 0.10 };
+
+/* 環境音是 Pro 功能。沒解鎖時不建層，設定也不會生效 */
+const ambienceOn = () => window.PRO?.active && settings.ambience !== 'off';
 
 const BEAT_HZ = { beta: 18, alpha: 8, theta: 6 };
 const CARRIER = 220; // A3 載波，低頻聽感柔和
@@ -585,6 +588,76 @@ function buildBeat(band) {
   return layer;
 }
 
+/* 噪音樣本：4 秒 loop，首尾交叉淡化避免接縫 click */
+const noiseCache = {};
+function noiseBuffer(kind) {
+  if (noiseCache[kind]) return noiseCache[kind];
+  const ctx = audioCtx;
+  const len = Math.floor(ctx.sampleRate * 4);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+
+  if (kind === 'white') {
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  } else {
+    let last = 0; // 積分白噪音 → 棕噪音，能量集中在低頻
+    for (let i = 0; i < len; i++) {
+      last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
+      d[i] = last * 3.5;
+    }
+  }
+
+  const fade = Math.floor(ctx.sampleRate * 0.05);
+  for (let i = 0; i < fade; i++) {
+    const t = i / fade;
+    d[i] = d[i] * t + d[len - fade + i] * (1 - t);
+  }
+
+  noiseCache[kind] = buf;
+  return buf;
+}
+
+function buildAmbience(kind) {
+  const ctx = audioCtx;
+  const src = ctx.createBufferSource();
+  src.buffer = noiseBuffer(kind === 'rain' ? 'white' : 'brown');
+  src.loop = true;
+  const gain = ctx.createGain();
+  gain.gain.value = 0.0001;
+  const nodes = [src];
+
+  if (kind === 'rain') {
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass'; bp.frequency.value = 1500; bp.Q.value = 0.5;
+    const hs = ctx.createBiquadFilter();
+    hs.type = 'highshelf'; hs.frequency.value = 4500; hs.gain.value = -7;
+    src.connect(bp).connect(hs).connect(gain);
+  } else if (kind === 'waves') {
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 520; lp.Q.value = 0.4;
+    // 潮汐：獨立的調製節點，不去動被淡入淡出控制的 gain
+    const tide = ctx.createGain();
+    tide.gain.value = 0.62;
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 0.07; // 約 14 秒一次起落
+    const cut = ctx.createGain(); cut.gain.value = 240;
+    const amp = ctx.createGain(); amp.gain.value = 0.34;
+    lfo.connect(cut).connect(lp.frequency);
+    lfo.connect(amp).connect(tide.gain);
+    lfo.start();
+    src.connect(lp).connect(tide).connect(gain);
+    nodes.push(lfo);
+  } else {
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 1000;
+    src.connect(lp).connect(gain);
+  }
+
+  gain.connect(mix);
+  src.start();
+  return { gain, nodes };
+}
+
 function buildPad(mode) {
   const ctx = audioCtx;
   const freqs = CHORD[mode];
@@ -649,7 +722,7 @@ function syncLayer(name, key, build) {
   l.gain.gain.exponentialRampToValueAtTime(layerTarget(name), t + 1.4);
 }
 
-const audioWanted = () => settings.audio !== 'off' || settings.pad;
+const audioWanted = () => settings.audio !== 'off' || ambienceOn() || settings.pad;
 
 /* 專注播選定頻段；休息自動切 Alpha 與大調和聲（利於 DMN 恢復） */
 function syncAudio() {
@@ -658,6 +731,7 @@ function syncAudio() {
   const resting = state.mode !== 'focus';
 
   syncLayer('beat', live && settings.audio !== 'off' ? (resting ? 'alpha' : settings.audio) : null, buildBeat);
+  syncLayer('amb', live && ambienceOn() ? settings.ambience : null, buildAmbience);
   syncLayer('pad', live && settings.pad ? (resting ? 'rest' : 'focus') : null, buildPad);
   updateAudioBtn();
 }
@@ -992,6 +1066,82 @@ setInterval(() => {
   requestAnimationFrame(raf);
 })();
 
+/* 小提示條。journal.js 也用同一個元素，兩邊共用不會打架 */
+let toastTimer = null;
+function toast(msg) {
+  let t = $('#jToast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'jToast';
+    t.className = 'toast';
+    document.querySelector('.app').appendChild(t);
+  }
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+/* ———— Flowmato Pro ———— */
+let proBusy = false;
+
+function renderPro() {
+  const on = !!window.PRO?.active;
+  const store = window.PRO?.mode === 'store';
+
+  document.body.classList.toggle('is-pro', on);
+  $('#ambProTag').hidden = on;
+  $('#proRowSub').textContent = on ? tr('已解鎖') : tr('環境音與進階統計');
+  $('#proRowCta').textContent = on ? '✓' : tr('了解');
+
+  $('#proOwned').hidden = !on;
+  $('#proBuy').hidden = on;
+  $('#proPrice').textContent = window.PRO?.price || '';
+  /* 沒有商店可用（網頁版、直接下載的桌面版）就不要給一個按了沒反應的按鈕 */
+  $('#proBuyBtn').disabled = !store || proBusy;
+  $('#proRestoreBtn').disabled = !store || proBusy;
+  $('#proStoreNote').textContent = store
+    ? tr('購買由 Apple 處理，Flowmato 不會收到你的付款資訊，也不會因此開始連網。')
+    : tr('這個版本沒有商店可以購買。請在 App Store 的 Flowmato 裡解鎖。');
+}
+
+function openPaywall() {
+  renderPro();
+  openSheet($('#proSheet'));
+}
+
+/* 購買與回復都可能要等使用者在系統對話框上操作，期間把按鈕鎖住 */
+async function proAction(fn, okMsg, noneMsg) {
+  if (proBusy) return;
+  proBusy = true;
+  renderPro();
+  try {
+    const r = await fn();
+    if (r === 'ok') toast(okMsg);
+    else if (r === 'cancelled') { /* 使用者自己取消，不用說話 */ }
+    else if (r === 'pending') toast(tr('購買等待確認中，完成後會自動解鎖。'));
+    else toast(noneMsg);
+  } catch (e) {
+    toast(tr('購買沒有完成，請稍後再試。'));
+    console.error('[pro]', e);
+  } finally {
+    proBusy = false;
+    renderPro();
+  }
+}
+
+$('#proRow').addEventListener('click', openPaywall);
+$('#proBuyBtn').addEventListener('click', () =>
+  proAction(() => window.PRO.buy(), tr('已解鎖，謝謝你的支持。'), tr('購買沒有完成，請稍後再試。')));
+$('#proRestoreBtn').addEventListener('click', () =>
+  proAction(() => window.PRO.restore(), tr('已回復購買。'), tr('這個 Apple ID 沒有找到購買紀錄。')));
+
+document.addEventListener('pomo:pro-changed', () => {
+  renderPro();
+  syncSheetUI();
+  syncAudio(); // 解鎖後環境音要能立刻生效，鎖回去也要立刻停
+});
+
 /* ———— 面板 ———— */
 /* 逐一列舉面板很容易漏掉新增的（歷程面板就曾因此關不掉），改為動態查詢 */
 const allSheets = () => document.querySelectorAll('.sheet');
@@ -1052,7 +1202,7 @@ function syncSheetUI() {
     b.classList.toggle('on', on);
     b.setAttribute('aria-checked', String(on));
   }
-  for (const [id, key] of [['beatSeg', 'audio']]) {
+  for (const [id, key] of [['beatSeg', 'audio'], ['ambSeg', 'ambience']]) {
     for (const b of document.querySelectorAll(`#${id} .seg-btn`)) {
       const on = b.dataset.val === settings[key];
       b.classList.toggle('on', on);
@@ -1101,10 +1251,11 @@ for (const [id, key] of TOGGLES) {
   });
 }
 
-for (const [id, key] of [['beatSeg', 'audio']]) {
+for (const [id, key] of [['beatSeg', 'audio'], ['ambSeg', 'ambience']]) {
   $(`#${id}`).addEventListener('click', (e) => {
     const btn = e.target.closest('.seg-btn');
     if (!btn) return;
+    if (key === 'ambience' && !window.PRO?.active) { openPaywall(); return; }
     settings[key] = btn.dataset.val;
     settings.muted = false; // 手動挑了音色就代表要聽
     saveSettings();
@@ -1127,6 +1278,7 @@ document.addEventListener('pomo:lang-changed', () => {
   renderMeta();  // 模式標籤、播放鍵、底部統計
   renderTasks(); // 清單與 chip（renderTasks 最後會呼叫 renderChip）
   renderDumpRecall();
+  renderPro();
   syncSheetUI();
 });
 
@@ -1218,6 +1370,7 @@ renderTasks();
 renderDumpRecall();
 renderMeta();
 I18N.apply();
+renderPro();
 render();
 
 /* 測試鉤子（不影響一般使用） */
@@ -1233,11 +1386,13 @@ window.__pomo = {
   /* 歷程頁面共用：同一份資料、同一種操作 */
   taskRow, setEst, setActive, addTask, toggleDone, removeTask, EST_MAX,
   life: () => lifeStats(),
+  openPaywall,
   groups: () => groupTasks(),
   audio: () => ({
     ctx: audioCtx?.state || null,
     beat: layers.beat?.key || null,
     beatMode: layers.beat?.mode || 'loading',
+    amb: layers.amb?.key || null,
     pad: layers.pad?.key || null,
   }),
 };

@@ -155,6 +155,46 @@
       'Paste into a plain-text editor and save as {name} (the extension must be .ics), then load it with Import in Google Calendar or File → Import in Apple Calendar.',
     'Flowmato 專注紀錄': 'Flowmato focus log',
 
+    /* ——— Flowmato Pro ——— */
+    'Flowmato Pro': 'Flowmato Pro',
+    '環境音與進階統計': 'Ambience and advanced stats',
+    '了解': 'See more',
+    '已解鎖': 'Unlocked',
+    '一次買斷，不是訂閱。買過就是你的，換機器也拿得回來。':
+      'A one-time purchase, not a subscription. Buy it once and it stays yours, on every device you sign in to.',
+    '環境音': 'Ambience',
+    '雨聲、海浪、棕噪音。蓋掉環境裡的雜訊，可與專注音樂疊加。':
+      'Rain, ocean waves, brown noise. Covers the room, and stacks with the focus music.',
+    '進階統計': 'Advanced stats',
+    '最近十二週的專注分布、連續天數、每週平均。看得出自己的節奏。':
+      'Twelve weeks of focus at a glance, plus your streak and weekly average. Your own rhythm, visible.',
+    '之後新增的 Pro 功能': 'Future Pro features',
+    '都包含在這一次購買裡，不再另外收費。': 'Included in this one purchase. No further charge.',
+    '解鎖 Pro': 'Unlock Pro',
+    '回復購買': 'Restore purchase',
+    '已解鎖，謝謝你的支持。': 'Unlocked. Thank you for the support.',
+    '已回復購買。': 'Purchase restored.',
+    '這個 Apple ID 沒有找到購買紀錄。': 'No purchase found for this Apple ID.',
+    '購買沒有完成，請稍後再試。': "The purchase didn't go through. Please try again later.",
+    '購買等待確認中，完成後會自動解鎖。': 'The purchase is awaiting approval. It will unlock automatically.',
+    '購買由 Apple 處理，Flowmato 不會收到你的付款資訊，也不會因此開始連網。':
+      'Apple handles the payment. Flowmato never sees your payment details, and still makes no network requests.',
+    '這個版本沒有商店可以購買。請在 App Store 的 Flowmato 裡解鎖。':
+      'This build has no store to buy from. Unlock Pro in Flowmato on the App Store.',
+    '使用條款': 'Terms of use',
+    '隱私權政策': 'Privacy policy',
+    '遮蔽環境雜訊': 'Covers background noise',
+    '關閉環境音': 'Off',
+    '雨聲': 'Rain',
+    '海浪': 'Waves',
+    '棕噪音': 'Brown noise',
+    '連續天數': 'Day streak',
+    '每週平均': 'Weekly average',
+    '最近 12 週的專注分布': 'Focus over the last 12 weeks',
+    '12 週前': '12 weeks ago',
+    '本週': 'This week',
+    '解鎖看完整統計': 'Unlock to see the numbers',
+
     /* ——— 設定 ——— */
     '設定': 'Settings',
     '關閉設定': 'Close settings',

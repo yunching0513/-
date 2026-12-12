@@ -55,6 +55,7 @@
   /* ———— DOM ———— */
   const sheet = q('#journalSheet');
   const lifeBox = q('#lifeBox');
+  const statsBox = q('#statsBox');
   const grid = q('#calGrid');
   const monthLabel = q('#calMonth');
   const detail = q('#dayDetail');
@@ -283,7 +284,107 @@
   document.addEventListener('pomo:life-changed', () => { if (!sheet.hidden) renderLife(); });
   document.addEventListener('pomo:lang-changed', () => { if (!sheet.hidden) renderAll(); });
 
-  const renderAll = () => { renderLife(); renderCalendar(); renderDay(); };
+  /* ———— 進階統計（Pro）————
+     最近十二週的專注分布、連續天數、每週平均。
+     沒解鎖時照樣畫出版面，但數字遮起來——看得到形狀才知道買了有什麼。 */
+  const WEEKS = 12;
+
+  function weekBuckets() {
+    const out = [];
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - d.getDay()); // 退到本週日，和月曆的起始日一致
+    for (let w = WEEKS - 1; w >= 0; w--) {
+      const start = new Date(d);
+      start.setDate(start.getDate() - w * 7);
+      let n = 0;
+      for (let i = 0; i < 7; i++) {
+        const day = new Date(start);
+        day.setDate(day.getDate() + i);
+        n += sumOf(keyOf(day)).count;
+      }
+      out.push({ start, n });
+    }
+    return out;
+  }
+
+  /* 連續天數：從今天往回數，今天還沒做不算斷（才不會早上一開 App 就歸零） */
+  function streak() {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    if (sumOf(keyOf(d)).count === 0) d.setDate(d.getDate() - 1);
+    let n = 0;
+    while (sumOf(keyOf(d)).count > 0) { n++; d.setDate(d.getDate() - 1); }
+    return n;
+  }
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (name, attrs) => {
+    const n = document.createElementNS(NS, name);
+    for (const k of Object.keys(attrs || {})) n.setAttribute(k, attrs[k]);
+    return n;
+  };
+
+  function renderStats() {
+    const pro = !!window.PRO?.active;
+    q('#statsProTag').hidden = pro;
+    statsBox.replaceChildren();
+    statsBox.classList.toggle('locked', !pro);
+
+    const weeks = weekBuckets();
+    const max = Math.max(4, ...weeks.map((w) => w.n));
+    const total = weeks.reduce((a, w) => a + w.n, 0);
+
+    // 兩個數字
+    const row = document.createElement('div');
+    row.className = 'stats-row';
+    for (const [val, label] of [
+      [streak(), tr('連續天數')],
+      [Math.round(total / WEEKS * 10) / 10, tr('每週平均')],
+    ]) {
+      const cell = document.createElement('div');
+      cell.className = 'stats-cell';
+      const b = document.createElement('b');
+      b.textContent = pro ? val : '—';
+      const s2 = document.createElement('span');
+      s2.textContent = label;
+      cell.append(b, s2);
+      row.appendChild(cell);
+    }
+    statsBox.appendChild(row);
+
+    // 十二週長條
+    const W = 288, H = 74, gap = 4;
+    const bw = (W - gap * (WEEKS - 1)) / WEEKS;
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H + 16}`, class: 'stats-chart',
+                            role: 'img', 'aria-label': tr('最近 12 週的專注分布') });
+    weeks.forEach((w, i) => {
+      const h = pro ? Math.max(w.n ? 3 : 1, (w.n / max) * H) : 3;
+      svg.appendChild(el('rect', {
+        x: (i * (bw + gap)).toFixed(1), y: (H - h).toFixed(1),
+        width: bw.toFixed(1), height: h.toFixed(1), rx: 2,
+        fill: w.n > 0 && pro ? 'var(--accent)' : 'var(--track)',
+      }));
+    });
+    const lbl = el('text', { x: 0, y: H + 13, class: 'stats-axis', fill: 'var(--faint)' });
+    lbl.textContent = tr('12 週前');
+    const lbl2 = el('text', { x: W, y: H + 13, 'text-anchor': 'end', class: 'stats-axis', fill: 'var(--faint)' });
+    lbl2.textContent = tr('本週');
+    svg.append(lbl, lbl2);
+    statsBox.appendChild(svg);
+
+    if (!pro) {
+      const b = document.createElement('button');
+      b.className = 'pill-btn primary stats-unlock';
+      b.textContent = tr('解鎖看完整統計');
+      b.addEventListener('click', () => window.__pomo.openPaywall());
+      statsBox.appendChild(b);
+    }
+  }
+
+  document.addEventListener('pomo:pro-changed', () => { if (!sheet.hidden) renderStats(); });
+
+  const renderAll = () => { renderLife(); renderStats(); renderCalendar(); renderDay(); };
 
   /* ———— .ics 產生 ———— */
   const esc = (s) => String(s)
@@ -487,6 +588,7 @@
   window.__journal = {
     history: () => history,
     renderLife,
+    renderStats,
     buildICS,
     add(k, sessions) { history[k] = { sessions }; write(history); },
     open,

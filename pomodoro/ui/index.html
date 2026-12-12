@@ -201,12 +201,67 @@
       <div id="dayDetail" class="day-detail"></div>
 
       <div class="row-sep"></div>
+      <p class="sheet-group">進階統計<span class="pro-tag" id="statsProTag">PRO</span></p>
+      <section id="statsBox" class="stats"></section>
+
+      <div class="row-sep"></div>
       <p class="sheet-group">匯出到日曆<small class="group-note">.ics 可匯入 Google／Apple／Outlook</small></p>
       <div class="ics-row">
         <button id="icsMonth" class="pill-btn">這個月</button>
         <button id="icsAll" class="pill-btn">全部紀錄</button>
       </div>
       <p class="task-tip">匯出的檔案每段專注是一個日曆事件，含起訖時間與當時的任務名稱。</p>
+    </div>
+  </section>
+
+  <!-- ———— Flowmato Pro ———— -->
+  <section class="sheet sheet-tall" id="proSheet" hidden aria-label="Flowmato Pro">
+    <header class="sheet-head">
+      <h2>Flowmato Pro</h2>
+      <button class="icon-btn close-sheet" title="關閉（Esc）" aria-label="關閉面板">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+          <path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>
+        </svg>
+      </button>
+    </header>
+    <div class="sheet-body">
+      <p class="pro-lede">一次買斷，不是訂閱。買過就是你的，換機器也拿得回來。</p>
+
+      <ul class="pro-list">
+        <li>
+          <b>環境音</b>
+          <span>雨聲、海浪、棕噪音。蓋掉環境裡的雜訊，可與專注音樂疊加。</span>
+        </li>
+        <li>
+          <b>進階統計</b>
+          <span>最近十二週的專注分布、連續天數、每週平均。看得出自己的節奏。</span>
+        </li>
+        <li>
+          <b>之後新增的 Pro 功能</b>
+          <span>都包含在這一次購買裡，不再另外收費。</span>
+        </li>
+      </ul>
+
+      <div id="proOwned" hidden>
+        <p class="pro-owned">已解鎖，謝謝你的支持。</p>
+      </div>
+
+      <div id="proBuy">
+        <button class="pill-btn primary pro-buy" id="proBuyBtn">
+          <span id="proBuyLabel">解鎖 Pro</span>
+          <span class="pro-price" id="proPrice"></span>
+        </button>
+        <button class="text-btn" id="proRestoreBtn">回復購買</button>
+        <p class="pro-note" id="proStoreNote">
+          購買由 Apple 處理，Flowmato 不會收到你的付款資訊，也不會因此開始連網。
+        </p>
+      </div>
+
+      <p class="pro-legal">
+        <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">使用條款</a>
+        ·
+        <a href="privacy.html" target="_blank" rel="noopener">隱私權政策</a>
+      </p>
     </div>
   </section>
 
@@ -228,6 +283,13 @@
         <button class="seg-btn" data-val="zh" role="radio" aria-checked="false">中文</button>
         <button class="seg-btn" data-val="en" role="radio" aria-checked="false">English</button>
       </div>
+
+      <div class="row-sep"></div>
+
+      <button class="row pro-row" id="proRow">
+        <span class="row-label">Flowmato Pro<small id="proRowSub">環境音與進階統計</small></span>
+        <span class="pro-cta" id="proRowCta">了解</span>
+      </button>
 
       <div class="row-sep"></div>
 
@@ -281,6 +343,14 @@
         <button class="seg-btn" data-val="beta" role="radio" aria-checked="false">Beta<small>分析</small></button>
         <button class="seg-btn" data-val="alpha" role="radio" aria-checked="false">Alpha<small>吸收</small></button>
         <button class="seg-btn" data-val="theta" role="radio" aria-checked="false">Theta<small>發散</small></button>
+      </div>
+
+      <p class="seg-label">環境音<small>遮蔽環境雜訊</small><span class="pro-tag" id="ambProTag">PRO</span></p>
+      <div class="seg" id="ambSeg" role="radiogroup" aria-label="環境音">
+        <button class="seg-btn on" data-val="off" role="radio" aria-checked="true" data-i18n="關閉環境音">關閉</button>
+        <button class="seg-btn" data-val="rain" role="radio" aria-checked="false">雨聲</button>
+        <button class="seg-btn" data-val="waves" role="radio" aria-checked="false">海浪</button>
+        <button class="seg-btn" data-val="brown" role="radio" aria-checked="false">棕噪音</button>
       </div>
 
       <label class="row switch-row">
@@ -340,6 +410,7 @@
 </p>
 
 <script src="i18n.js"></script>
+<script src="pro.js"></script>
 <script src="app.js"></script>
 <script src="journal.js"></script>
 </body>

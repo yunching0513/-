@@ -47,9 +47,9 @@ conf.version === pkg.version
   ? ok('package.json 與 tauri.conf.json 版本一致')
   : hm(`版本不一致：package.json ${pkg.version} / tauri.conf.json ${conf.version}`);
 const minIOS = conf.bundle?.iOS?.minimumSystemVersion;
-parseFloat(minIOS) >= 14
-  ? ok(`最低 iOS 版本：${minIOS}`)
-  : hm(`最低 iOS 版本 ${minIOS} 低於 Tauri 預設的 14.0，未經測試`);
+parseFloat(minIOS) >= 15
+  ? ok(`最低 iOS 版本：${minIOS}（StoreKit 2 需要 15.0）`)
+  : no(`最低 iOS 版本 ${minIOS} 低於 15.0，StoreKit 2 的內購不會運作`);
 
 /* ———— Info.plist 覆寫 ———— */
 head('Info.plist 覆寫（src-tauri/Info.ios.plist）');
@@ -84,6 +84,37 @@ if (!existsSync(PRIV)) {
     ? ok('NSPrivacyTracking=false')
     : no('NSPrivacyTracking 未宣告為 false');
   hm('這個檔不會被 Tauri 自動打包，要在 Xcode 手動加入 target（見 docs/PUBLISHING.md）');
+}
+
+/* ———— 內購（Flowmato Pro）————
+   Apple 對付費功能的審查比免費 App 嚴：少了「回復購買」或條款連結就會被退。 */
+head('內購');
+const PRODUCT_ID = 'tw.yunching.flowmato.pro';
+if (!existsSync(R('ui/pro.js'))) {
+  no('缺少 ui/pro.js');
+} else {
+  const t = readFileSync(R('ui/pro.js'), 'utf8');
+  t.includes(`'${PRODUCT_ID}'`) ? ok(`商品識別碼：${PRODUCT_ID}`) : no(`pro.js 裡的商品識別碼不是 ${PRODUCT_ID}`);
+  t.includes("'inapp'") ? ok('非消耗型（一次買斷，不是訂閱）') : hm('商品型態不是 inapp');
+}
+{
+  const h = readFileSync(R('ui/index.html'), 'utf8');
+  /id="proRestoreBtn"/.test(h) ? ok('有「回復購買」按鈕（Apple 強制要求）') : no('付費頁缺少回復購買按鈕');
+  /apple\.com\/legal\/internet-services\/itunes\/dev\/stdeula/.test(h)
+    ? ok('有使用條款連結') : no('付費頁缺少使用條款連結');
+  /href="privacy\.html"/.test(h) ? ok('付費頁有隱私權政策連結') : no('付費頁缺少隱私權政策連結');
+  /<script src="pro\.js"><\/script>/.test(h) ? ok('pro.js 已載入') : no('index.html 沒有載入 pro.js');
+}
+{
+  const caps = JSON.parse(readFileSync(R('src-tauri/capabilities/default.json'), 'utf8'));
+  caps.permissions.includes('iap:default')
+    ? ok('capabilities 已開 iap:default') : no('capabilities 少了 iap:default，內購會被權限擋下');
+}
+{
+  const c = readFileSync(R('src-tauri/Cargo.toml'), 'utf8');
+  /tauri-plugin-iap\s*=/.test(c) ? ok('Cargo.toml 已加 tauri-plugin-iap') : no('Cargo.toml 沒有 tauri-plugin-iap');
+  const l = readFileSync(R('src-tauri/src/lib.rs'), 'utf8');
+  /tauri_plugin_iap::init\(\)/.test(l) ? ok('lib.rs 已註冊外掛') : no('lib.rs 沒有註冊 tauri_plugin_iap');
 }
 
 /* ———— 圖示 ———— */

@@ -280,6 +280,12 @@ html.mobile .task-chip { max-width: min(300px, 80vw); font-size: 13px; }
   html.mobile .pip { width: 22px; height: 30px; }
   html.mobile .pip::before { width: 9px; height: 9px; }
   html.mobile .task-plan, html.mobile .day-plan { font-size: 13px; }
+  html.mobile .pro-lede { font-size: 14.5px; }
+  html.mobile .pro-list b { font-size: 15px; }
+  html.mobile .pro-list span { font-size: 13.5px; }
+  html.mobile .pro-buy { font-size: 16px; padding: 15px 22px; }
+  html.mobile .stats-cell b { font-size: 25px; }
+  html.mobile .stats-cell span { font-size: 12px; }
   html.mobile .life-head { font-size: 14px; }
   html.mobile .life-head b { font-size: 23px; }
   html.mobile .life-foot { font-size: 12px; }
@@ -1202,6 +1208,120 @@ html.mobile .overlay { background: var(--bg); }
   font-size: 8.5px;
   opacity: .75;
 }
+
+/* ———— 進階統計（Pro）———— */
+.stats { padding: 4px 0 2px; }
+.stats-row { display: flex; gap: 10px; padding-bottom: 14px; }
+.stats-cell {
+  flex: 1 1 0;
+  background: var(--field);
+  border-radius: 11px;
+  padding: 11px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.stats-cell b {
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+.stats-cell span { font-size: 10.5px; color: var(--faint); letter-spacing: .04em; }
+.stats-chart { width: 100%; height: auto; display: block; }
+.stats-axis { font-size: 9px; letter-spacing: .06em; font-family: inherit; }
+/* 鎖住時長條壓平、數字變破折號，形狀看得到但數字看不到 */
+.stats.locked .stats-cell b { color: var(--faint); }
+.stats-unlock { display: block; margin: 16px auto 4px; }
+
+/* ———— Flowmato Pro ———— */
+/* PRO 標記：告訴使用者這一塊要解鎖，解鎖後整個消失 */
+.pro-tag {
+  font-family: inherit;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  color: var(--on-accent);
+  background: var(--accent);
+  border-radius: 4px;
+  padding: 2px 5px;
+  margin-left: 7px;
+  vertical-align: 1.5px;
+}
+
+.pro-row { width: 100%; text-align: left; }
+.pro-row .row-label { align-items: flex-start; }
+.pro-cta {
+  flex: 0 0 auto;
+  font-size: 12px;
+  color: var(--accent);
+  letter-spacing: .02em;
+}
+
+/* 沒解鎖時環境音那組是看得到但按不動的，點了開付費頁 */
+body:not(.is-pro) #ambSeg { opacity: .5; }
+body:not(.is-pro) #ambSeg .seg-btn { cursor: pointer; }
+
+.pro-lede {
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--muted);
+  padding: 4px 2px 14px;
+  text-wrap: balance;
+}
+
+.pro-list { list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.pro-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 14px;
+  border-radius: 11px;
+  background: var(--field);
+}
+.pro-list b { font-size: 13.5px; font-weight: 600; }
+.pro-list span { font-size: 12px; line-height: 1.7; color: var(--muted); }
+
+.pro-buy {
+  width: 100%;
+  margin: 18px 0 8px;
+  padding: 13px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.pro-price { font-variant-numeric: tabular-nums; opacity: .82; }
+.pro-buy:disabled { opacity: .45; }
+
+#proRestoreBtn { display: block; margin: 0 auto; }
+#proRestoreBtn:disabled { opacity: .4; }
+
+.pro-note {
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--faint);
+  text-align: center;
+  padding: 12px 6px 0;
+  text-wrap: balance;
+}
+.pro-owned {
+  font-size: 13.5px;
+  color: var(--ok, var(--c-short));
+  text-align: center;
+  padding: 20px 0 6px;
+  font-weight: 600;
+}
+.pro-legal {
+  font-size: 11px;
+  text-align: center;
+  color: var(--faint);
+  padding: 16px 0 2px;
+}
+.pro-legal a { color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
 
 /* ———— 歷程：人生天數 ———— */
 .life {

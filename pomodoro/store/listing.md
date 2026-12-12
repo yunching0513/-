@@ -55,6 +55,11 @@ Flowmato 是一個安靜的專注計時器。它的設計只圍繞一件事：�
 兩層各自開關、可以疊在一起，休息時會自動換成比較舒緩的組合。
 樂曲會無縫循環，接縫聽不出來，25 分鐘不會中斷。全部內建，不需要連網。
 
+■ Flowmato Pro（App 內一次性購買）
+基本功能全部免費，沒有時間限制也沒有廣告。
+想要的話可以用一次性購買解鎖：環境音（雨聲、海浪、棕噪音）與進階統計（十二週分布、連續天數、每週平均）。
+不是訂閱，買一次就是你的，換裝置用同一個 Apple ID 可以回復。
+
 ■ 你的資料只在你的裝置裡
 沒有帳號、沒有雲端、沒有分析工具、沒有廣告。待辦、統計、設定全部存在這支手機裡，App 不會把任何東西傳出去。
 
@@ -121,6 +126,11 @@ Every finished block is recorded. The calendar shades each day by how much you d
 
 ■ Actually rest during breaks
 Breaks lock the screen and give you a slow breathing guide — in for four, hold for two, out for six. These minutes aren't for scrolling. You can end early whenever you want.
+
+■ Flowmato Pro (one-time in-app purchase)
+Everything above is free, with no time limit and no ads.
+An optional one-time purchase unlocks ambience (rain, waves, brown noise) and advanced stats (twelve-week distribution, day streak, weekly average).
+Not a subscription — buy once, restore on any device with the same Apple ID.
 
 ■ Two sound layers
 ・Focus music: three instrumental pieces — one for hard analysis, one for reading, one for open thinking
