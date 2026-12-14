@@ -30,32 +30,23 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # GITHUB_TOKEN 無權替 repo 開啟 Pages（需 repo 管理員操作一次），
-      # 所以先偵測狀態：未啟用時給明確指示並正常結束，不讓 PR 一直紅燈。
-      - name: Check Pages status
-        id: check
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          code=$(curl -s -o /dev/null -w '%{http_code}' \
-            -H "Authorization: Bearer $GH_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/${{ github.repository }}/pages")
-          echo "HTTP $code"
-          if [ "$code" = "200" ]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-          fi
+      # enablement: true 會讓 configure-pages 用 GITHUB_TOKEN（已帶 pages: write）
+      # 直接替 repo 開啟 Pages，省去人工到 Settings 設定。
+      # 有些 repo／組織設定仍會擋下來，所以容許失敗：失敗就印出手動步驟，不讓 CI 紅燈。
+      - name: Setup Pages
+        id: setup
+        continue-on-error: true
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
 
       - name: How to enable Pages
-        if: steps.check.outputs.ready != 'true'
+        if: steps.setup.outcome != 'success'
         run: |
           {
             echo "### 蕃茄鐘網頁版尚未上線 🍅"
             echo ""
-            echo "GitHub Pages 還沒為這個 repo 啟用，而 Actions 的預設權限無法自行開啟。"
-            echo "請 repo 擁有者做一次性設定："
+            echo "Actions 嘗試自行開啟 GitHub Pages 但被拒絕，請 repo 擁有者做一次性設定："
             echo ""
             echo "1. 前往 **Settings → Pages**"
             echo "2. **Build and deployment → Source** 選 **GitHub Actions**"
@@ -65,17 +56,13 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           echo "::warning::GitHub Pages 未啟用 — 請到 Settings → Pages 將 Source 設為 GitHub Actions，再重跑此 workflow。"
 
-      - name: Setup Pages
-        if: steps.check.outputs.ready == 'true'
-        uses: actions/configure-pages@v5
-
       - name: Upload ui/ as Pages artifact
-        if: steps.check.outputs.ready == 'true'
+        if: steps.setup.outcome == 'success'
         uses: actions/upload-pages-artifact@v3
         with:
           path: pomodoro/ui
 
       - name: Deploy to GitHub Pages
         id: deployment
-        if: steps.check.outputs.ready == 'true'
+        if: steps.setup.outcome == 'success'
         uses: actions/deploy-pages@v4
